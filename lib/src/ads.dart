@@ -1,0 +1,159 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:advertising_id/advertising_id.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:unity_levelplay_mediation/unity_levelplay_mediation.dart';
+
+import 'ads_config.dart';
+import 'house_ads/house_ads.dart';
+import 'interstitial.dart';
+import 'log.dart';
+import 'rewarded.dart';
+
+/// Entry point. Normal users: LevelPlay first, house ads when LevelPlay has
+/// no ad. Family devices and debug builds: house ads first.
+class Ads {
+  Ads._();
+
+  static AdsConfig? _config;
+  static AdsConfig get config {
+    final c = _config;
+    if (c == null) throw StateError('Call Ads.init() first');
+    return c;
+  }
+
+  static bool _isFamilyDevice = false;
+  static bool get isFamilyDevice => _isFamilyDevice;
+
+  /// House ads first (family devices, debug builds, FORCE_HOUSE_ADS).
+  static bool get houseAdsFirst => config.forceHouseAds || _isFamilyDevice || kDebugMode;
+
+  static final Completer<bool> _ready = Completer<bool>();
+
+  /// True once LevelPlay is initialized, false if it failed or isn't set up.
+  static Future<bool> get whenReady => _ready.future;
+
+  static final InterstitialAds interstitial = InterstitialAds.instance;
+  static final RewardedAds rewarded = RewardedAds.instance;
+
+  /// Call once at startup, before the first screen with ads.
+  /// Shows the UMP consent form when required (max [consentTimeout]).
+  static Future<void> init(
+    AdsConfig config, {
+    Duration consentTimeout = const Duration(seconds: 10),
+  }) async {
+    _config = config;
+    await _requestConsent().timeout(consentTimeout, onTimeout: () {});
+    await _detectFamilyDevice();
+
+    HouseAds.instance.init(
+      baseUrl: config.houseAdsBaseUrl,
+      // Keep tester traffic out of the real house-ads stats.
+      appKey: houseAdsFirst ? 'test' : config.houseAdsAppKey,
+    );
+
+    unawaited(_startLevelPlay());
+    unawaited(interstitial.init());
+    unawaited(rewarded.load());
+    adLog('init (family device: $_isFamilyDevice, house ads first: $houseAdsFirst)');
+  }
+
+  /// Downloads house ad images so the first banner shows instantly.
+  static Future<void> prefetchHouseAds(BuildContext context) async {
+    for (final placement in const ['banner', 'interstitial']) {
+      final ads = await HouseAds.instance.fetch(placement);
+      for (final ad in ads) {
+        if (!context.mounted) return;
+        await precacheImage(NetworkImage(ad.imageUrl), context, onError: (_, _) {});
+      }
+    }
+  }
+
+  /// "Manage privacy choices" button in settings.
+  static Future<void> showPrivacyOptions() {
+    final done = Completer<void>();
+    ConsentForm.showPrivacyOptionsForm((_) => done.complete());
+    return done.future;
+  }
+
+  /// Whether the settings screen must offer [showPrivacyOptions] (GDPR).
+  static Future<bool> get privacyOptionsRequired async =>
+      await ConsentInformation.instance.getPrivacyOptionsRequirementStatus() ==
+      PrivacyOptionsRequirementStatus.required;
+
+  // ── Internals ──────────────────────────────────────────
+
+  static Future<void> _requestConsent() {
+    final done = Completer<void>();
+    ConsentInformation.instance.requestConsentInfoUpdate(
+      ConsentRequestParameters(),
+      () async {
+        if (await ConsentInformation.instance.isConsentFormAvailable()) {
+          ConsentForm.loadAndShowConsentFormIfRequired((_) {
+            if (!done.isCompleted) done.complete();
+          });
+        } else if (!done.isCompleted) {
+          done.complete();
+        }
+      },
+      (error) {
+        adLog('UMP error: ${error.message}');
+        if (!done.isCompleted) done.complete();
+      },
+    );
+    return done.future;
+  }
+
+  static Future<void> _detectFamilyDevice() async {
+    if (!Platform.isAndroid) return;
+    try {
+      final id = await AdvertisingId.id(false);
+      if (id != null) {
+        _isFamilyDevice = config.familyAdvertisingIds.contains(id.toLowerCase());
+      }
+    } catch (e) {
+      adLog('Advertising ID lookup failed: $e');
+    }
+  }
+
+  static Future<void> _startLevelPlay() async {
+    final appKey = config.appKey;
+    if (appKey == null || appKey.isEmpty) {
+      adLog('LevelPlay: no app key for this platform, house ads only');
+      _complete(false);
+      return;
+    }
+    // Don't let ads wait forever if LevelPlay never answers.
+    Future.delayed(const Duration(seconds: 15), () => _complete(false));
+    try {
+      final request = LevelPlayInitRequest.builder(appKey).build();
+      await LevelPlay.init(initRequest: request, initListener: _InitListener());
+    } catch (e) {
+      adLog('LevelPlay init error: $e');
+      _complete(false);
+    }
+  }
+
+  static void _complete(bool ok) {
+    if (!_ready.isCompleted) _ready.complete(ok);
+  }
+}
+
+class _InitListener implements LevelPlayInitListener {
+  @override
+  void onInitSuccess(LevelPlayConfiguration configuration) {
+    adLog('LevelPlay initialized');
+    // Debug only: logcat lists each network adapter as VERIFIED or not.
+    if (kDebugMode) LevelPlay.validateIntegration();
+    Ads._complete(true);
+  }
+
+  @override
+  void onInitFailed(LevelPlayInitError error) {
+    adLog('LevelPlay init failed: $error');
+    Ads._complete(false);
+  }
+}
