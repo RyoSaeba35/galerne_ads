@@ -120,6 +120,11 @@ class Ads {
   }
 
   static Future<void> _startLevelPlay() async {
+    if (houseAdsFirst) {
+      adLog('LevelPlay skipped: family device or debug, house ads only');
+      _complete(false);
+      return;
+    }
     final appKey = config.appKey;
     if (appKey == null || appKey.isEmpty) {
       adLog('LevelPlay: no app key for this platform, house ads only');
