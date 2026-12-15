@@ -31,6 +31,7 @@ await Ads.init(const AdsConfig(
 // Banner
 const AdBanner()                 // adaptive (50-90 dp)
 const AdBanner(adaptive: false)  // fixed 320x50, for game screens
+const AdBanner(square: true)     // 300x250 (LevelPlay MREC, house 'square' ads)
 
 // Level finished (shows an interstitial every `interstitialEvery` levels)
 await Ads.interstitial.onLevelComplete(context);

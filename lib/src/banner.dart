@@ -10,11 +10,15 @@ import 'house_ads/house_ads.dart';
 /// created at app launch got stuck), it rebuilds the banner from scratch,
 /// as if the screen had been opened again.
 class AdBanner extends StatefulWidget {
-  const AdBanner({super.key, this.adaptive = true});
+  const AdBanner({super.key, this.adaptive = true, this.square = false});
 
   /// Adaptive banners can be 50-90 dp tall. Set false for a fixed 320x50
   /// banner where vertical space is tight (game screens).
   final bool adaptive;
+
+  /// 300x250 medium rectangle (LevelPlay MREC, house ads 'square'
+  /// placement), for screens with free space. Ignores [adaptive].
+  final bool square;
 
   @override
   State<AdBanner> createState() => _BannerAdWidgetState();
@@ -48,17 +52,28 @@ class _BannerAdWidgetState extends State<AdBanner> {
 
   @override
   Widget build(BuildContext context) {
-    return _BannerAdCore(key: ValueKey(_generation), onShown: _onShown, adaptive: widget.adaptive);
+    return _BannerAdCore(
+      key: ValueKey(_generation),
+      onShown: _onShown,
+      adaptive: widget.adaptive,
+      square: widget.square,
+    );
   }
 }
 
 /// Normal users: LevelPlay banner first, house banner if LevelPlay has no ad.
 /// Family devices: house banner only (LevelPlay never starts for them).
 class _BannerAdCore extends StatefulWidget {
-  const _BannerAdCore({super.key, required this.onShown, required this.adaptive});
+  const _BannerAdCore({
+    super.key,
+    required this.onShown,
+    required this.adaptive,
+    required this.square,
+  });
 
   final VoidCallback onShown;
   final bool adaptive;
+  final bool square;
 
   @override
   State<_BannerAdCore> createState() => _BannerAdCoreState();
@@ -119,7 +134,11 @@ class _BannerAdCoreState extends State<_BannerAdCore> implements LevelPlayBanner
 
     LevelPlayAdSize? size;
     try {
-      if (widget.adaptive) size = await LevelPlayAdSize.createAdaptiveAdSize();
+      if (widget.square) {
+        size = LevelPlayAdSize.MEDIUM_RECTANGLE;
+      } else if (widget.adaptive) {
+        size = await LevelPlayAdSize.createAdaptiveAdSize();
+      }
     } catch (e) {
       adLog('⚠️ Adaptive banner size failed: $e');
     }
@@ -189,7 +208,7 @@ class _BannerAdCoreState extends State<_BannerAdCore> implements LevelPlayBanner
 
   Widget _placeholder() {
     return Container(
-      height: 50,
+      height: widget.square ? 250 : 50,
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
       alignment: Alignment.center,
       child: const Text(
@@ -202,6 +221,7 @@ class _BannerAdCoreState extends State<_BannerAdCore> implements LevelPlayBanner
   Widget _houseBanner() {
     return HouseAdBanner(
       key: ValueKey(_houseAttempt),
+      placement: widget.square ? 'square' : 'banner',
       placeholder: _placeholder(),
       onNoAd: _onHouseNoAd,
       onLoaded: (ad) {

@@ -1,6 +1,6 @@
 name: galerne_ads
 description: "Shared ads for Galerne Studio apps: UMP consent, LevelPlay mediation, house ads fallback, family test devices."
-version: 1.0.0
+version: 1.1.0
 publish_to: 'none'
 
 environment:
