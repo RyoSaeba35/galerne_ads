@@ -60,7 +60,8 @@ class Ads {
     unawaited(_startLevelPlay());
     unawaited(interstitial.init());
     unawaited(rewarded.load());
-    adLog('init (family device: $_isFamilyDevice, house ads first: $houseAdsFirst)');
+    // ignore: avoid_print
+    print('[ads] init (family device: $_isFamilyDevice, house ads only: $houseAdsFirst)');
   }
 
   /// Downloads house ad images so the first banner shows instantly.
