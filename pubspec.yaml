@@ -1,6 +1,6 @@
 name: galerne_ads
 description: "Shared ads for Galerne Studio apps: UMP consent, LevelPlay mediation, house ads fallback, family test devices."
-version: 1.1.0
+version: 1.2.0
 publish_to: 'none'
 
 environment:
@@ -13,6 +13,7 @@ dependencies:
   google_mobile_ads: ^5.3.1  # only for the consent form (UMP)
   unity_levelplay_mediation: ^9.4.0
   advertising_id: ^2.7.1
+  device_info_plus: ">=11.0.0 <14.0.0"  # iOS vendor ID for family devices
   http: ^1.6.0
   url_launcher: ^6.3.2
   shared_preferences: ^2.5.5

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:advertising_id/advertising_id.dart';
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -28,6 +29,13 @@ class Ads {
 
   static bool _isFamilyDevice = false;
   static bool get isFamilyDevice => _isFamilyDevice;
+
+  static String? _deviceId;
+
+  /// The ID compared with [AdsConfig.familyAdvertisingIds]: the advertising
+  /// ID on Android, the vendor ID (IDFV) on iOS. Show it somewhere hidden in
+  /// the app (e.g. long press on the version) to add a new family device.
+  static String? get deviceId => _deviceId;
 
   /// House ads only (family devices, debug builds, FORCE_HOUSE_ADS).
   static bool get houseAdsFirst => config.forceHouseAds || _isFamilyDevice || kDebugMode;
@@ -121,14 +129,20 @@ class Ads {
   }
 
   static Future<void> _detectFamilyDevice() async {
-    if (!Platform.isAndroid) return;
     try {
-      final id = await AdvertisingId.id(false);
+      // Android: advertising ID. iOS: vendor ID (IDFV), readable without the
+      // tracking prompt and shared by all Galerne Studio apps on the device.
+      final id = Platform.isAndroid
+          ? await AdvertisingId.id(false)
+          : Platform.isIOS
+              ? (await DeviceInfoPlugin().iosInfo).identifierForVendor
+              : null;
       if (id != null) {
-        _isFamilyDevice = config.familyAdvertisingIds.contains(id.toLowerCase());
+        _deviceId = id.toLowerCase();
+        _isFamilyDevice = config.familyAdvertisingIds.contains(_deviceId);
       }
     } catch (e) {
-      adLog('Advertising ID lookup failed: $e');
+      adLog('Device ID lookup failed: $e');
     }
   }
 

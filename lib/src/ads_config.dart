@@ -34,9 +34,9 @@ class AdsConfig {
   final String iosInterstitialId;
   final String iosRewardedId;
 
-  /// Advertising IDs (Settings > Google > Ads) of family devices: they get
-  /// house ads only (LevelPlay never starts), counted under the 'test' key.
-  /// Also add them as test devices in LevelPlay, as a safety net.
+  /// Family devices: they get house ads only (LevelPlay never starts),
+  /// counted under the 'test' key. Android: advertising ID (Settings >
+  /// Google > Ads). iOS: vendor ID (IDFV), shown by Ads.deviceId. Lowercase.
   final List<String> familyAdvertisingIds;
 
   /// Show an interstitial after this many completed levels.
@@ -49,6 +49,7 @@ class AdsConfig {
   static const defaultFamilyIds = [
     'd871734c-4559-42b9-87ca-47b331736496', // Papa
     '7c48bae8-f2d1-499b-8dd8-f0af0eacf6e5', // Ryo
+    // iOS vendor IDs (IDFV): add family iPhones here, e.g. 'xxxxxxxx-...', // Xiaomiao iPhone
   ];
 
   String? get appKey => Platform.isIOS ? iosAppKey : androidAppKey;

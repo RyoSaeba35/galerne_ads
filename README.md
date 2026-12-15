@@ -44,6 +44,10 @@ if (await Ads.rewarded.show(context)) giveHint();
 if (await Ads.privacyOptionsRequired) Ads.showPrivacyOptions();
 ```
 
+Family devices: Android uses the advertising ID, iOS the vendor ID (IDFV).
+Read it with `Ads.deviceId` (each app shows it somewhere hidden), then add it
+to `AdsConfig.defaultFamilyIds`.
+
 Testing house ads only on any device:
 
 ```bash
