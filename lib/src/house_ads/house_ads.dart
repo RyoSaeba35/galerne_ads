@@ -92,8 +92,11 @@ class HouseAds {
       return Future.value(cached.ads);
     }
 
-    return _inflight[placement] ??=
-        _load(base, placement).whenComplete(() => _inflight.remove(placement));
+    // Block body on purpose: `=> _inflight.remove(...)` would return this very
+    // future to whenComplete, which then waits for itself forever (deadlock).
+    return _inflight[placement] ??= _load(base, placement).whenComplete(() {
+      _inflight.remove(placement);
+    });
   }
 
   Future<List<HouseAd>> _load(String base, String placement) async {
