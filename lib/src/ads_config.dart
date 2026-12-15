@@ -24,6 +24,7 @@ class AdsConfig {
   final String houseAdsBaseUrl;
 
   /// LevelPlay app key per platform. Null = house ads only on that platform.
+  /// Leave a format's ad unit empty if the app doesn't use it (e.g. banner only).
   final String? androidAppKey;
   final String androidBannerId;
   final String androidInterstitialId;

@@ -19,6 +19,7 @@ class RewardedAds implements LevelPlayRewardedAdListener {
   bool _earned = false;
 
   Future<void> load() async {
+    if (Ads.config.rewardedId.isEmpty) return; // app without rewarded ads
     if (!await Ads.whenReady) return;
     _ad ??= LevelPlayRewardedAd(adUnitId: Ads.config.rewardedId)..setListener(this);
     _ad!.loadAd();

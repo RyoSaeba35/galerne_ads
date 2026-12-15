@@ -32,6 +32,7 @@ class InterstitialAds implements LevelPlayInterstitialAdListener {
   }
 
   Future<void> load() async {
+    if (Ads.config.interstitialId.isEmpty) return; // app without interstitials
     if (!await Ads.whenReady) return;
     _ad ??= LevelPlayInterstitialAd(adUnitId: Ads.config.interstitialId)..setListener(this);
     _ad!.loadAd();

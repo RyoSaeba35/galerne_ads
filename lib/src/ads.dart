@@ -33,6 +33,11 @@ class Ads {
   static bool get houseAdsFirst => config.forceHouseAds || _isFamilyDevice || kDebugMode;
 
   static final Completer<bool> _ready = Completer<bool>();
+  static final Completer<void> _started = Completer<void>();
+
+  /// Completes as soon as the family check is done and house ads are set up,
+  /// before the consent form and LevelPlay. House ads can show from here on.
+  static Future<void> get whenStarted => _started.future;
 
   /// True once LevelPlay is initialized, false if it failed or isn't set up.
   static Future<bool> get whenReady => _ready.future;
@@ -48,14 +53,19 @@ class Ads {
   }) async {
     if (_config != null) return; // already started (e.g. splash retried)
     _config = config;
-    await _requestConsent().timeout(consentTimeout, onTimeout: () {});
+    // Local check only (the ID is compared on the device, never sent).
     await _detectFamilyDevice();
 
+    // House ads first: they need no consent, so they can show right away
+    // while the consent form and LevelPlay are still starting.
     HouseAds.instance.init(
       baseUrl: config.houseAdsBaseUrl,
       // Keep tester traffic out of the real house-ads stats.
       appKey: houseAdsFirst ? 'test' : config.houseAdsAppKey,
     );
+    if (!_started.isCompleted) _started.complete();
+
+    await _requestConsent().timeout(consentTimeout, onTimeout: () {});
 
     unawaited(_startLevelPlay());
     unawaited(interstitial.init());
