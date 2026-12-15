@@ -34,14 +34,14 @@ class AdsConfig {
   final String iosRewardedId;
 
   /// Advertising IDs (Settings > Google > Ads) of family devices: they get
-  /// house ads first, counted under the 'test' key. Also add them as test
-  /// devices in LevelPlay so they never get real paid ads.
+  /// house ads only (LevelPlay never starts), counted under the 'test' key.
+  /// Also add them as test devices in LevelPlay, as a safety net.
   final List<String> familyAdvertisingIds;
 
   /// Show an interstitial after this many completed levels.
   final int interstitialEvery;
 
-  /// Always house ads first (testing):
+  /// Always house ads only (testing):
   ///   flutter run --dart-define=FORCE_HOUSE_ADS=true
   final bool forceHouseAds;
 

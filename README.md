@@ -2,7 +2,7 @@
 
 Shared ads for Galerne Studio apps (Kotoba, Fidèle, Mots Fléchés...).
 UMP consent, LevelPlay mediation, house ads as fallback, and family devices
-(Papa, Ryo) that get house ads first under the `test` key.
+(Papa, Ryo) that get house ads only (LevelPlay never starts) under the `test` key.
 
 ## Use
 
@@ -34,6 +34,7 @@ const AdBanner(adaptive: false)  // fixed 320x50, for game screens
 
 // Level finished (shows an interstitial every `interstitialEvery` levels)
 await Ads.interstitial.onLevelComplete(context);
+// or in two steps: countLevel() when the level ends, showIfDue(context) later
 
 // Rewarded
 if (await Ads.rewarded.show(context)) giveHint();
@@ -42,7 +43,7 @@ if (await Ads.rewarded.show(context)) giveHint();
 if (await Ads.privacyOptionsRequired) Ads.showPrivacyOptions();
 ```
 
-Testing house ads first on any device:
+Testing house ads only on any device:
 
 ```bash
 flutter run --dart-define=FORCE_HOUSE_ADS=true
@@ -55,8 +56,8 @@ flutter run --dart-define=FORCE_HOUSE_ADS=true
 2. In the splash: replace `_initializeConsent()` + `AdHelper.initialize()` + `loadAd()` calls
    with `await Ads.init(AdsConfig(houseAdsAppKey: 'kotoba', androidAppKey: '28fdc0255', ...))`.
 3. `BannerAdWidget()` → `AdBanner()`.
-4. `InterstitialAdService().incrementCounter()` + `showAdIfReady()` → `Ads.interstitial.onLevelComplete(context)`
-   (set `interstitialEvery: 5` to keep Kotoba's rhythm).
+4. `InterstitialAdService().incrementCounter()` → `Ads.interstitial.countLevel()`,
+   `showAdIfReady()` → `Ads.interstitial.showIfDue(context)` (`interstitialEvery: 5`).
 5. `RewardedAdService().showAdForHint()` → `Ads.rewarded.show(context)`.
 
 The interstitial counter key changes, so each player's count restarts once.

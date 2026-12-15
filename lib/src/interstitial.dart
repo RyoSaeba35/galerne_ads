@@ -10,7 +10,11 @@ import 'log.dart';
 
 /// Full-screen ad every [AdsConfig.interstitialEvery] completed levels.
 ///
-///   await Ads.interstitial.onLevelComplete(context); // before leaving the level
+///   await Ads.interstitial.onLevelComplete(context); // count + show if due
+///
+/// Or in two steps, when the ad should wait for the next navigation:
+///   await Ads.interstitial.countLevel();             // level finished
+///   await Ads.interstitial.showIfDue(context);       // e.g. on "next level"
 class InterstitialAds implements LevelPlayInterstitialAdListener {
   InterstitialAds._();
   static final InterstitialAds instance = InterstitialAds._();
@@ -36,8 +40,19 @@ class InterstitialAds implements LevelPlayInterstitialAdListener {
   /// Counts a completed level and shows an ad when it's due.
   /// Returns when the ad (if any) is closed.
   Future<void> onLevelComplete(BuildContext context) async {
+    await countLevel();
+    if (context.mounted) await showIfDue(context);
+  }
+
+  /// Counts a completed level, without showing anything.
+  Future<void> countLevel() async {
     _counter++;
     await _saveCounter();
+  }
+
+  /// Shows an ad if enough levels were completed since the last one.
+  /// Returns when the ad (if any) is closed.
+  Future<void> showIfDue(BuildContext context) async {
     if (_counter < Ads.config.interstitialEvery || !context.mounted) {
       adLog('interstitial: $_counter/${Ads.config.interstitialEvery}');
       return;
@@ -49,7 +64,7 @@ class InterstitialAds implements LevelPlayInterstitialAdListener {
   }
 
   Future<bool> _show(BuildContext context) async {
-    // Family devices: house ad first, LevelPlay if there is none.
+    // Family devices: house ads only (LevelPlay never starts for them).
     if (Ads.houseAdsFirst && context.mounted && await showHouseInterstitial(context)) return true;
 
     if (await _isReady()) {

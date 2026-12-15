@@ -14,7 +14,8 @@ import 'log.dart';
 import 'rewarded.dart';
 
 /// Entry point. Normal users: LevelPlay first, house ads when LevelPlay has
-/// no ad. Family devices and debug builds: house ads first.
+/// no ad. Family devices, debug builds and FORCE_HOUSE_ADS: house ads only,
+/// LevelPlay is never started (no AdMob, Unity or other paid ad).
 class Ads {
   Ads._();
 
@@ -28,7 +29,7 @@ class Ads {
   static bool _isFamilyDevice = false;
   static bool get isFamilyDevice => _isFamilyDevice;
 
-  /// House ads first (family devices, debug builds, FORCE_HOUSE_ADS).
+  /// House ads only (family devices, debug builds, FORCE_HOUSE_ADS).
   static bool get houseAdsFirst => config.forceHouseAds || _isFamilyDevice || kDebugMode;
 
   static final Completer<bool> _ready = Completer<bool>();
@@ -45,6 +46,7 @@ class Ads {
     AdsConfig config, {
     Duration consentTimeout = const Duration(seconds: 10),
   }) async {
+    if (_config != null) return; // already started (e.g. splash retried)
     _config = config;
     await _requestConsent().timeout(consentTimeout, onTimeout: () {});
     await _detectFamilyDevice();

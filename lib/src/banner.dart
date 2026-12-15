@@ -53,7 +53,7 @@ class _BannerAdWidgetState extends State<AdBanner> {
 }
 
 /// Normal users: LevelPlay banner first, house banner if LevelPlay has no ad.
-/// Testers: house banner first, LevelPlay banner if there's no house ad.
+/// Family devices: house banner only (LevelPlay never starts for them).
 class _BannerAdCore extends StatefulWidget {
   const _BannerAdCore({super.key, required this.onShown, required this.adaptive});
 
@@ -180,9 +180,7 @@ class _BannerAdCoreState extends State<_BannerAdCore> implements LevelPlayBanner
   // House ad server returned nothing (or its image didn't load).
   void _onHouseNoAd() {
     adLog('🏠 House banner: no ad (attempt $_houseAttempt, app=${HouseAds.instance.appKey})');
-    // Testers: fall back to LevelPlay.
-    if (Ads.houseAdsFirst) _startLevelPlay();
-    // Everyone: try the house ad again later instead of staying empty.
+    // Family devices never fall back to LevelPlay. Everyone: try the house ad again later instead of staying empty.
     _houseRetryTimer?.cancel();
     _houseRetryTimer = Timer(_houseRetryDelay, () {
       if (mounted) setState(() => _houseAttempt++);
