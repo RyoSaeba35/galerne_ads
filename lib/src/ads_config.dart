@@ -49,6 +49,7 @@ class AdsConfig {
   static const defaultFamilyIds = [
     'd871734c-4559-42b9-87ca-47b331736496', // Papa
     '7c48bae8-f2d1-499b-8dd8-f0af0eacf6e5', // Ryo
+    '2885a86c-dbc7-4fe3-a1ed-5177e0776900', // Xiaomiao
     // iOS vendor IDs (IDFV): add family iPhones here, e.g. 'xxxxxxxx-...', // Xiaomiao iPhone
   ];
 
