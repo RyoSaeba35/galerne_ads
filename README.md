@@ -48,6 +48,10 @@ Family devices: Android uses the advertising ID, iOS the vendor ID (IDFV).
 Read it with `Ads.deviceId` (each app shows it somewhere hidden), then add it
 to `AdsConfig.defaultFamilyIds`.
 
+iOS tracking prompt (App Tracking Transparency): pass
+`requestTracking: true` in AdsConfig and add NSUserTrackingUsageDescription to
+the app's Info.plist. The prompt shows after the consent form, on every iPhone.
+
 Testing house ads only on any device:
 
 ```bash

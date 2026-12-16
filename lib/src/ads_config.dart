@@ -16,6 +16,7 @@ class AdsConfig {
     this.familyAdvertisingIds = defaultFamilyIds,
     this.interstitialEvery = 3,
     this.forceHouseAds = const bool.fromEnvironment('FORCE_HOUSE_ADS'),
+    this.requestTracking = false,
   });
 
   /// Key of this app on the house ads server. Never change it once live,
@@ -45,6 +46,13 @@ class AdsConfig {
   /// Always house ads only (testing):
   ///   flutter run --dart-define=FORCE_HOUSE_ADS=true
   final bool forceHouseAds;
+
+  /// iOS: show Apple's App Tracking Transparency prompt after the consent
+  /// form, before LevelPlay starts. The app's Info.plist must contain
+  /// NSUserTrackingUsageDescription. Shown on every iPhone, house-ads-only
+  /// ones included (App Review installs look like TestFlight ones and must
+  /// see the prompt). No effect on Android.
+  final bool requestTracking;
 
   static const defaultFamilyIds = [
     'd871734c-4559-42b9-87ca-47b331736496', // Papa

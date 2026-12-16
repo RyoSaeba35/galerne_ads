@@ -74,6 +74,7 @@ class Ads {
     if (!_started.isCompleted) _started.complete();
 
     await _requestConsent().timeout(consentTimeout, onTimeout: () {});
+    await _requestTracking();
 
     unawaited(_startLevelPlay());
     unawaited(interstitial.init());
@@ -106,6 +107,33 @@ class Ads {
       PrivacyOptionsRequirementStatus.required;
 
   // ── Internals ──────────────────────────────────────────
+
+  /// Apple's tracking prompt (iOS). Personalized ads only if the user allows.
+  static Future<void> _requestTracking() async {
+    if (!Platform.isIOS || !config.requestTracking) return;
+    try {
+      // iOS ignores the request unless the app is in the foreground.
+      await _whenResumed();
+      // Shows the prompt once; later calls return the saved choice at once.
+      await AdvertisingId.id(true);
+    } catch (e) {
+      adLog('Tracking prompt failed: $e');
+    }
+  }
+
+  static Future<void> _whenResumed() async {
+    if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+      // Let the consent form finish closing before the system prompt.
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      return;
+    }
+    final done = Completer<void>();
+    final listener = AppLifecycleListener(onResume: () {
+      if (!done.isCompleted) done.complete();
+    });
+    await done.future.timeout(const Duration(seconds: 30), onTimeout: () {});
+    listener.dispose();
+  }
 
   static Future<void> _requestConsent() {
     final done = Completer<void>();
